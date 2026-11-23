@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>I-Report</title>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/regular/style.css"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">I-Report <small>Concept</small></div>
+      <nav class="roles">
+        <button data-role="reporter" class="active">Reporter App</button>
+        <!-- <button data-role="authority">Authority Dashboard</button> -->
+      </nav>
+      <button id="resetBtn" class="ghost small">Reset demo data</button>
+    </header>
+
+    <main>
+      <!-- ======================= REPORTER ======================= -->
+      <section id="reporter" class="view active">
+        <div class="phone">
+          <!-- 1 & 2: Register / Login -->
+          <div id="authView">
+            <div class="hero">
+              <div class="logo">
+                <i class="ph ph-eye" aria-hidden="true"></i>
+              </div>
+              <h1>I-Report</h1>
+              <p>Barangay emergency reporting</p>
+            </div>
+            <div class="tabs">
+              <button class="tab active" data-authtab="login">Login</button>
+              <button class="tab" data-authtab="register">Register</button>
+            </div>
+
+            <form id="loginForm" class="form">
+              <label
+                >Email or mobile number
+                <input
+                  name="identifier"
+                  required
+                  placeholder="juandelacruz@email.com or 0912032…"
+                />
+              </label>
+              <label
+                >Password
+                <input name="password" type="password" required />
+              </label>
+              <button class="btn primary" type="submit">Log in</button>
+              <div id="logErr"></div>
+            </form>
+
+            <form id="registerForm" class="form" hidden>
+              <label>Full name <input name="name" required /></label>
+              <label
+                >Email address <input name="email" type="email" required
+              /></label>
+              <label
+                >Mobile number
+                <input
+                  name="mobile"
+                  type="tel"
+                  required
+                  placeholder="09XXXXXXXXX"
+              /></label>
+              <label
+                >Password
+                <input name="password" type="password" minlength="6" required
+              /></label>
+              <label
+                >Government-issued ID upload
+                <input name="idfile" type="file" accept="image/*" required />
+              </label>
+              <label
+                >Selfie verification
+                <input
+                  name="selfie"
+                  type="file"
+                  accept="image/*"
+                  capture="user"
+                  required
+                />
+              </label>
+              <button class="btn primary" type="submit">
+                Submit for verification
+              </button>
+              <p class="hint">
+                Your ID and selfie are checked by a KYC provider (simulated) to
+                prevent fake accounts and malicious reports.
+              </p>
+            </form>
+          </div>
+
+          <!-- Logged-in app -->
+          <div id="appView" hidden>
+            <div class="appbar">
+              <div>
+                <div class="muted tiny">Signed in as</div>
+                <strong id="whoName"></strong>
+                <span class="badge ok">Verified</span>
+              </div>
+              <div class="appbar-actions">
+                <button
+                  class="icon"
+                  id="bellBtn"
+                  title="Notifications"
+                  aria-label="Notifications"
+                >
+                  <i class="ph ph-bell" aria-hidden="true"></i>
+                  <span id="bellCount" class="dot" hidden>0</span>
+                </button>
+                <button
+                  class="icon"
+                  id="settingsBtn"
+                  title="Settings"
+                  aria-label="Settings"
+                >
+                  <i class="ph ph-gear" aria-hidden="true"></i>
+                </button>
+
+                <button
+                  class="icon"
+                  id="logoutBtn"
+                  title="Log out"
+                  aria-label="Log out"
+                >
+                  <i class="ph ph-sign-out" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Home -->
+            <div id="homeScreen" class="screen">
+              <button class="sos" id="createBtn">
+                <span>＋</span> Create Report
+              </button>
+              <h3>My reports</h3>
+              <div id="myReports" class="list"></div>
+            </div>
+
+            <!-- Wizard -->
+            <div id="wizard" class="screen" hidden>
+              <div class="progress"><div id="progressBar"></div></div>
+              <div class="stepname"><span id="stepLabel"></span></div>
+
+              <!-- 3: type -->
+              <div class="step" data-step="1">
+                <p class="muted">What kind of emergency is this?</p>
+                <div id="typeGrid" class="type-grid"></div>
+              </div>
+
+              <!-- 4: evidence -->
+              <div class="step" data-step="2" hidden>
+                <label class="drop">
+                  <i class="ph ph-camera" aria-hidden="true"></i>Add photos
+                  (multiple)
+                  <input
+                    type="file"
+                    id="photoInput"
+                    accept="image/*"
+                    multiple
+                    hidden
+                  />
+                </label>
+                <div id="photoPreview" class="thumbs"></div>
+                <div class="row">
+                  <label class="drop half"
+                    ><i class="ph ph-video-camera" aria-hidden="true"></i>Video <br>(optional)
+                    <input
+                      type="file"
+                      id="videoInput"
+                      accept="video/*"
+                      hidden
+                    />
+                  </label>
+                  <button type="button" class="drop half" id="recBtn">
+                    <i class="ph ph-microphone" aria-hidden="true"></i><br>Record voice (optional)
+                  </button>
+                </div>
+                <div id="videoInfo" class="hint"></div>
+                <audio id="audioPreview" controls hidden></audio>
+                <div id="compressInfo" class="hint"></div>
+              </div>
+
+              <!-- 5: location -->
+              <div class="step" data-step="3" hidden>
+                <div class="row">
+                  <button type="button" class="btn small" id="gpsBtn">
+                    <i class="ph ph-map-pin" aria-hidden="true"></i> Use my GPS
+                  </button>
+                  <input id="addrSearch" placeholder="Search an address…" />
+                  <button type="button" class="btn small" id="addrBtn">
+                    Search
+                  </button>
+                </div>
+                <div id="pickMap" class="map"></div>
+                <div id="locInfo" class="hint">
+                  Tap the map to pin a location.
+                </div>
+              </div>
+
+              <!-- 6: details -->
+              <div class="step" data-step="4" hidden>
+                <form id="detailsForm" class="form">
+                  <label
+                    >Title <input name="title" required maxlength="80"
+                  /></label>
+                  <label
+                    >Description
+                    <textarea name="description" rows="3" required></textarea>
+                  </label>
+                  <label
+                    >Number of people involved
+                    <input name="people" type="number" min="0" value="1"
+                  /></label>
+                  <fieldset>
+                    <legend>Injuries?</legend>
+                    <label class="inline"
+                      ><input type="radio" name="injuries" value="No" checked />
+                      No</label
+                    >
+                    <label class="inline"
+                      ><input type="radio" name="injuries" value="Yes" />
+                      Yes</label
+                    >
+                  </fieldset>
+                  <fieldset>
+                    <legend>Is the suspect still present?</legend>
+                    <label class="inline"
+                      ><input type="radio" name="suspect" value="Yes" />
+                      Yes</label
+                    >
+                    <label class="inline"
+                      ><input type="radio" name="suspect value="No" />
+                      No</label
+                    >
+                  </fieldset>
+                </form>
+              </div>
+
+              <!-- 7: review -->
+              <div class="step" data-step="5" hidden>
+                <div id="reviewBox" class="review"></div>
+              </div>
+
+              <div class="wiz-nav">
+                <button class="btn" id="backBtn">Back</button>
+                <button class="btn primary" id="nextBtn">Next</button>
+              </div>
+            </div>
+
+            <!-- Notifications -->
+            <div id="notifScreen" class="screen" hidden>
+              <div class="row between">
+                <h3>Notifications</h3>
+                <button class="btn small" data-close>Close</button>
+              </div>
+              <div id="notifList" class="list"></div>
+            </div>
+
+            <!-- Settings -->
+            <div id="settingsScreen" class="screen" hidden>
+              <div class="row between">
+                <h3>Security settings</h3>
+                <button class="btn small" data-close>Close</button>
+              </div>
+              <label class="switch"
+                ><input type="checkbox" id="optOtp" /> One-Time Password (OTP)
+                at login</label
+              >
+              <button class="btn" id="pushBtn">
+                Enable browser push notifications
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======================= AUTHORITY ======================= -->
+      <section id="authority" class="view">
+        <div id="authLogin" class="card narrow">
+          <h2>Authority login</h2>
+          <form id="authForm" class="form">
+            <label
+              >Agency
+              <select name="agency">
+                <option>Command Center (all)</option>
+                <option>Police</option>
+                <option>Fire Department</option>
+                <option>EMS</option>
+                <option>Local Disaster Risk Reduction Office</option>
+              </select>
+            </label>
+            <label
+              >Access PIN
+              <input name="pin" type="password" required placeholder="1234"
+            /></label>
+            <button class="btn primary" type="submit">Enter dashboard</button>
+          </form>
+        </div>
+
+        <div id="authDash" hidden>
+          <div class="dash-head">
+            <div>
+              <h2 id="dashTitle">Dashboard</h2>
+              <span class="muted" id="dashSub"></span>
+            </div>
+            <div class="row">
+              <select id="statusFilter">
+                <option value="">All statuses</option>
+                <option>Pending</option>
+                <option>Under Review</option>
+                <option>Dispatched</option>
+                <option>Resolved</option>
+                <option>Closed</option>
+              </select>
+              <button class="btn small" id="authLogout">Log out</button>
+            </div>
+          </div>
+          <div id="stats" class="stats"></div>
+          <div class="dash-grid">
+            <div id="dashMap" class="map tall"></div>
+            <div id="dashList" class="list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div id="modal" class="modal" hidden>
+      <div class="modal-box">
+        <button class="icon close" id="modalClose">✕</button>
+        <div id="modalBody"></div>
+      </div>
+    </div>
+    <div id="toasts"></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
